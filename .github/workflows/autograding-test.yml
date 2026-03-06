@@ -1,0 +1,37 @@
+name: Autograding Tests
+
+on:
+  push:
+  repository_dispatch:
+
+permissions:
+  checks: write
+  actions: read
+  contents: read
+
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Counter Solidity Tests
+        id: counter-test
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: Counter Solidity Tests
+          setup-command: |
+            curl -L https://foundry.paradigm.xyz | bash
+            ~/.foundry/bin/foundryup
+          command: ~/.foundry/bin/forge test --match-path test/Counter.t.sol -vvv
+          timeout: 10
+          max-score: 100
+
+      - name: Autograding Reporter
+        uses: classroom-resources/autograding-grading-reporter@v1
+        env:
+          COUNTER-TEST_RESULTS: "${{steps.counter-test.outputs.result}}"
+        with:
+          runners: counter-test
